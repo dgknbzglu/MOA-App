@@ -1,0 +1,40 @@
+import React from 'react';
+import {View,Pressable} from 'react-native';
+import {useTheme} from '../theme/tokens';
+import {SeasonPicker,Screen,Txt,Icon,Card,Section,Empty,Notice,Button,ListRow,Photo,s,openLink} from '../components/ui';
+import {clubLogo,imageMap,clubPhoto} from '../data/images';
+import {matches,news,getNews,getMatch,fmtDate,website,activeSeason,shortName,forSeason} from '../services/catalog';
+import {NewsTile} from './Home';
+
+export function More({go}) {
+  const {c}=useTheme();return <Screen>
+    <Card style={{backgroundColor:c.hero,borderColor:'#2C4B70',flexDirection:'row',alignItems:'center',gap:15}}><Photo source={clubLogo} style={{width:56,height:64}} contentFit="contain"/><View style={{flex:1,gap:4}}><Txt color="#FFF" weight="900" size={18}>MOHICANS</Txt><Txt color="#BED7F4" size={12}>OF ANATOLIA</Txt><Txt color="#BED7F4" size={11}>Resmi kulüp uygulaması</Txt></View></Card>
+    <Section title="Kulüp"/>
+    <Card style={{paddingVertical:0}}>{[{i:'newspaper-outline',t:'Haberler',r:'news'},{i:'images-outline',t:'Maç galerileri',r:'gallery'},{i:'stats-chart-outline',t:'Gol & asist istatistikleri',r:'stats'},{i:'shield-outline',t:'Kulüp hakkında',r:'about'}].map(x=><ListRow key={x.r} icon={x.i} title={x.t} onPress={()=>go(x.r)}/>)}</Card>
+    <Section title="Uygulama"/>
+    <Card style={{paddingVertical:0}}><ListRow title="Ayarlar" icon="settings-outline" onPress={()=>go('settings')}/><ListRow title="Yönetim paneli" subtitle="v0.1 arayüz önizlemesi" icon="lock-closed-outline" onPress={()=>go('admin')}/><ListRow title="Web sitesi" icon="globe-outline" onPress={()=>openLink(website)}/></Card>
+    <Txt center size={11} color={c.muted}>MOA Official · v0.1.0</Txt>
+  </Screen>;
+}
+export function NewsScreen({go}){return <Screen><Section title="Kulüpten haberler"/>{news.map(item=><NewsTile key={item.id} item={item} go={go}/>)}</Screen>;}
+export function Article({route}){const {c}=useTheme();const n=getNews(route.params.id);if(!n)return <Screen><Empty title="Haber bulunamadı" body="Kayıt bulunamadı."/></Screen>;return <Screen><Photo source={imageMap[n.image]||clubPhoto} style={{width:'100%',height:220,borderRadius:18}}/><Txt color={c.accent} size={12} weight="700">{fmtDate(n.date)}</Txt><Txt size={26} weight="900" style={{lineHeight:32}}>{n.title}</Txt>{!!n.body&&<Txt size={15} style={{lineHeight:24}}>{n.body}</Txt>}<Button secondary label="Kulüp sitesinde haberler" icon="open-outline" onPress={()=>openLink(website+'/haberler.php')}/></Screen>;}
+export function Gallery({go}){
+  const {c}=useTheme();const [season,setSeason]=React.useState(activeSeason);const all=[activeSeason,...new Set(matches.filter(m=>m.hasAlbum).map(m=>m.season).filter(x=>x!==activeSeason))];const albums=forSeason(season).filter(m=>m.hasAlbum);
+  return <Screen><Txt size={24} weight="900">Maç galerileri</Txt><Notice title="Fotoğraf arşivi" body="Maç klasörleri yedekten okunuyor. Sezon fotoğraf dosyaları paylaşılmadığı için bu sürümde yalnızca albüm kayıtları var."/><SeasonPicker items={all} value={season} onChange={setSeason}/>
+  {albums.length?albums.map(m=><Card key={m.id} onPress={()=>go('album',{id:m.id})} style={{flexDirection:'row',alignItems:'center',gap:12,padding:12}}><View style={{width:55,height:55,borderRadius:11,backgroundColor:c.subtle,justifyContent:'center',alignItems:'center'}}><Icon name="images-outline" color={c.accent} size={26}/></View><View style={{flex:1,gap:5}}><Txt weight="800" size={14}>{shortName(m.home)} – {shortName(m.away)}</Txt><Txt color={c.muted} size={11}>{fmtDate(m.date)}</Txt></View><Icon name="chevron-forward"/></Card>):<Empty title="Albüm kaydı yok" body="Bu sezonun klasör bilgisi bulunamadı."/>}</Screen>;
+}
+export function Album({route}) {const m=getMatch(route.params.id);return <Screen><Txt size={22} weight="900">{m?shortName(m.home)+' – '+shortName(m.away):'Maç galerisi'}</Txt><Empty icon="images-outline" title="Fotoğraflar henüz bağlı değil" body="Arşiv klasörünün içeriğini yeni MOA fotoğraf API'si üzerinden okuyacağız. Orijinal ve küçültülmüş dosyalar korunacak."/>{m&&<Button secondary label="Kulüp sitesini aç" icon="open-outline" onPress={()=>openLink(website+'/fotolar.php')}/>}</Screen>;}
+export function Settings(){const {mode,changeMode,c}=useTheme();return <Screen><Section title="Görünüm"/><Card style={{paddingVertical:0}}>{[['system','Cihaz ayarı','phone-portrait-outline'],['light','Açık tema','sunny-outline'],['dark','Koyu tema','moon-outline']].map(([key,label,icon])=><ListRow key={key} title={label} icon={icon} onPress={()=>changeMode(key)} right={<Icon name={mode===key?'checkmark-circle':'ellipse-outline'} color={mode===key?c.accent:c.muted}/>}/>)}</Card><Notice body="Tema tercihi cihazda saklanır."/><Section title="Veri kaynağı"/><Card style={{gap:8}}><Txt weight="800">Yerel arşiv / v0.1.0</Txt><Txt color={c.muted} size={13}>Uygulama temel tasarım ve navigasyon sürümüdür, sunucuya veri yazmaz.</Txt></Card></Screen>;}
+const modules=[
+ ['sync','refresh-outline','Senkronizasyon','Fikstür, kadro ve lig verileri','API bağlantıları, son başarı zamanı, hata kayıtları ve elle güncelleme işlemi.'],
+ ['matches','calendar-outline','Maç yönetimi','Fikstür ve sonuç düzeltmeleri','Maç durumları, skor doğrulama, video bağlantısı ve fotoğraf klasörü eşleştirmesi.'],
+ ['players','people-outline','Oyuncular','Kadro ve profiller','Sezon kadrosu, mevkiler, forma numaraları ve oyuncu portreleri.'],
+ ['photos','images-outline','Fotoğraf arşivi','Drive ve oyuncu etiketleri','Drive klasörü eşleştirme, indirme kuyruğu ve oyuncu fotoğraf etiket onayı.'],
+ ['news','newspaper-outline','Haberler','Taslak ve yayınlar','Haber ekleme, görsel seçme, içerik düzenleme ve yayın durumu.'],
+ ['season','trophy-outline','Sezonlar','Aktif sezon ve arşiv','Her sezonun organizasyon sezonu, lig kimliği ve takım kimliği eşleştirmeleri.'],
+ ['notifications','notifications-outline','Bildirimler','Maç ve duyurular','Planlı bildirimler ve gönderim geçmişi.'],
+ ['security','shield-checkmark-outline','Yetkiler','Yönetici hesapları','Sunucu tarafında rol tabanlı erişim, oturum ve değişiklik günlükleri.']
+];
+export function Admin({go}){const {c}=useTheme();return <Screen><Card style={{backgroundColor:c.hero,borderColor:'#2B4D75',gap:8}}><Icon name="shield-checkmark-outline" size={30} color="#BED7F4"/><Txt color="#FFF" size={25} weight="900">MOA Control Center</Txt><Txt size={12} color="#BED7F4">Yönetim mimarisi · Arayüz önizlemesi</Txt></Card><Notice title="Güvenli taslak" body="Bu ekran yalnızca yönetim panelinin tasarımını gösterir. Gerçek giriş, sunucu işlemleri ve yetkilendirme henüz yok."/><View style={{flexDirection:'row',flexWrap:'wrap',gap:10}}>{modules.map(([id,icon,title,subtitle])=><Card key={id} onPress={()=>go('adminSection',{id})} style={{width:'48%',maxWidth:'49%',flexGrow:1,padding:13,gap:9,minHeight:110}}><Icon name={icon} color={c.accent} size={25}/><Txt weight="800" size={14}>{title}</Txt><Txt color={c.muted} size={11}>{subtitle}</Txt></Card>)}</View></Screen>;}
+export function AdminSection({route,back}){const {c}=useTheme();const mod=modules.find(m=>m[0]===route.params.id);return <Screen><Card style={{gap:10}}><Icon name={mod?.[1]||'settings-outline'} color={c.accent} size={32}/><Txt size={23} weight="900">{mod?.[2]}</Txt><Txt color={c.muted} style={{lineHeight:21}}>{mod?.[4]}</Txt></Card><Notice title="Henüz bağlantı yok" body="Yetkilendirme ve merkezi API v0.2 ve yönetim geliştirmelerinde kurulacak. Bu ekran veritabanına yazmaz."/><Button secondary label="Yönetim paneline dön" onPress={back}/></Screen>;}
+export function About(){const {c}=useTheme();return <Screen><Card style={{alignItems:'center',gap:13,paddingVertical:25}}><Photo source={clubLogo} style={{width:105,height:130}} contentFit="contain"/><Txt size={23} weight="900" center>Mohicans of Anatolia</Txt><Txt color={c.muted} center>Anadolu Ligi</Txt></Card><Button label="Resmi web sitesi" icon="globe-outline" onPress={()=>openLink(website)}/><Button secondary label="Anadolu Ligi" icon="trophy-outline" onPress={()=>openLink('https://anadoluligi.com/')}/></Screen>;}

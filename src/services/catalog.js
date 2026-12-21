@@ -1,0 +1,30 @@
+// Only the repository imports the bundled snapshot. Replace this module with the MOA REST adapter in v0.2.
+import snapshot from '../data/snapshot.json';
+export const CLUB='MOHICANS OF ANATOLIA';
+export const activeSeason=snapshot.activeSeason;
+export const matches=snapshot.matches;
+export const players=snapshot.players.filter(p=>p.season!=='-');
+export const teams=snapshot.teams.slice().sort((a,b)=>a.rank-b.rank);
+export const news=snapshot.news;
+export const matchSeasons=[activeSeason,...new Set(matches.map(m=>m.season).filter(s=>s!==activeSeason))];
+export const playerSeasons=[activeSeason,...new Set(players.map(p=>p.season).filter(s=>s!==activeSeason))];
+export const isClub=name=>name===CLUB;
+export const shortName=name=>isClub(name)?'MOHICANS':name;
+export const matchTime=m=>m.date?new Date(m.date.replace(' ','T')+'+03:00').getTime():0;
+export const isPlayed=m=>m.status==='played'&&m.homeScore!==null&&m.awayScore!==null;
+export const matchState=m=>isPlayed(m)?'played':((m.date&&matchTime(m)>Date.now())?'upcoming':'review');
+export const form=m=>{if(!isPlayed(m))return null; const us=isClub(m.home)?m.homeScore:m.awayScore;const them=isClub(m.home)?m.awayScore:m.homeScore;return us>them?'G':us<them?'M':'B';};
+export const forSeason=s=>matches.filter(m=>m.season===s).sort((a,b)=>matchTime(b)-matchTime(a));
+export const playerList=s=>players.filter(p=>p.season===s);
+export const fmtDate=(date,full=false)=>{
+  if(!date)return 'Tarih belirtilmemiş';
+  const [d,t]=date.split(' ');const [y,m,day]=d.split('-').map(Number);
+  const months=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+  return day+' '+months[m-1]+' '+y+(full&&t?' · '+t.slice(0,5):'');
+};
+export const stat=v=>v===null||v===undefined?'—':String(v);
+export const topPlayers=(season,key)=>playerList(season).filter(p=>p[key]!==null&&p[key]!==undefined).sort((a,b)=>b[key]-a[key]||a.name.localeCompare(b.name,'tr'));
+export const getPlayer=(id,season)=>players.find(p=>p.id===id&&p.season===season);
+export const getMatch=id=>matches.find(m=>m.id===id);
+export const getNews=id=>news.find(n=>n.id===id);
+export const website='https://mohicansofanatolia.com.tr';
